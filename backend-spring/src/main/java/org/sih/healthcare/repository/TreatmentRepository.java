@@ -1,0 +1,1 @@
+package org.sih.healthcare.repository;import java.util.*;import org.sih.healthcare.entity.Treatment;import org.springframework.data.jpa.repository.*;public interface TreatmentRepository extends JpaRepository<Treatment,UUID>{@EntityGraph(attributePaths="clinician") List<Treatment> findByEncounterIdOrderByCreatedAtAsc(UUID encounterId);}

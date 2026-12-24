@@ -1,0 +1,3 @@
+package org.sih.healthcare.controller;
+import jakarta.validation.Valid;import java.util.UUID;import org.sih.healthcare.dto.*;import org.sih.healthcare.service.ConditionService;import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/api/condition") public class ConditionController{private final ConditionService s;public ConditionController(ConditionService s){this.s=s;}@PostMapping("/{id}") public ConditionResponse submit(@PathVariable UUID id,@Valid @RequestBody ConditionRequest q){return s.submit(id,q);}@GetMapping("/{id}") public ConditionResponse get(@PathVariable UUID id){return s.get(id);}}

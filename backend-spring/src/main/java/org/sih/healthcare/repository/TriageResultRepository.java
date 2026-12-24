@@ -1,0 +1,1 @@
+package org.sih.healthcare.repository; import java.util.*; import org.sih.healthcare.entity.*; import org.springframework.data.jpa.repository.JpaRepository; public interface TriageResultRepository extends JpaRepository<TriageResult,UUID>{ boolean existsByEncounterId(UUID id); Optional<TriageResult> findByEncounterId(UUID id); }

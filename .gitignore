@@ -1,25 +1,33 @@
-# IntelliJ
+# IDE
 .idea/
 *.iml
+.vscode/
 
-# Environment
+# Environment files
 .env
 .env.*
 !.env.example
+!**/.env.example
 
-# Python
+# Python environments and cache
+.venv/
+.runtime/
+venv/
 __pycache__/
 *.py[cod]
-.venv/
-venv/
 
 # Node
 node_modules/
 dist/
 
+# Java / Maven
+**/target/
+
+# Logs
+*.log
+
 # OS
 .DS_Store
 Thumbs.db
 
-# Logs
-*.log
+**/tsconfig.tsbuildinfo

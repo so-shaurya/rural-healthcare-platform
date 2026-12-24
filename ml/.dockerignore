@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+SIH healthcare/data/
+.env
+.env.*

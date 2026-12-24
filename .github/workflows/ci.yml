@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Spring Boot (Java 21)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-spring
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and verify
+        run: mvn -B verify
+
+  frontend:
+    name: React Operations Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/sih-operations
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/sih-operations/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Type-check and build
+        run: npm run build
+
+  ml-wrappers:
+    name: Python ML Wrappers & Frozen Asset Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python wrappers
+        run: |
+          python -m py_compile "ml/SIH healthcare/triage_api.py" "ml/referral_service.py"
+      - name: Verify pinned wrapper dependencies install cleanly
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r "ml/SIH healthcare/requirements.txt" -r "ml/referral engine/requirements.txt"
+      - name: Verify frozen ML asset SHA-256 baseline
+        run: |
+          grep -v '^#' ML_ASSET_HASHES.txt | grep -v '^$' | sha256sum -c -

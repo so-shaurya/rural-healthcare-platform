@@ -1,4 +1,6 @@
-pandas>=2.0
-scikit-learn>=1.4
-joblib>=1.3
-flask>=3.0
+# Keeps the serialized load forecast model compatible with the frozen engine.
+numpy==2.3.3
+pandas==2.3.3
+scikit-learn==1.7.2
+joblib==1.5.2
+flask==3.1.2

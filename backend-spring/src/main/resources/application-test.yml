@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:sih_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+sih:
+  security:
+    jwt:
+      secret: test-only-secret-value-with-at-least-thirty-two-bytes
+      expiration-ms: 3600000
+    cors:
+      allowed-origins: http://localhost:3000
+  ml:
+    triage-service-url: http://localhost:8000
+    referral-service-url: http://localhost:8002
+    condition-service-url: ""
+    connect-timeout-ms: 2000
+    read-timeout-ms: 15000

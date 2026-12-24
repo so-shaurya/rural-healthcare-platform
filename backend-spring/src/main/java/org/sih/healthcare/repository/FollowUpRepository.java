@@ -1,0 +1,1 @@
+package org.sih.healthcare.repository;import java.util.*;import org.sih.healthcare.entity.FollowUp;import org.springframework.data.jpa.repository.JpaRepository;public interface FollowUpRepository extends JpaRepository<FollowUp,UUID>{List<FollowUp> findByEncounterIdOrderByCreatedAtAsc(UUID encounterId);}

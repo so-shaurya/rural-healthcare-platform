@@ -10,6 +10,7 @@ The server binds only to 127.0.0.1 and does not save request bodies.
 from __future__ import annotations
 
 import json
+import os
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -18,7 +19,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent
 BUNDLE_PATH = ROOT / "artifacts" / "triage_safety_pipeline_v6.pkl"
 WEB_PAGE = ROOT / "web" / "index.html"
-HOST, PORT = "127.0.0.1", 8000
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8000"))
 
 if not BUNDLE_PATH.exists():
     raise FileNotFoundError(f"v6 model bundle not found: {BUNDLE_PATH}")
@@ -39,6 +41,9 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self) -> None:  # noqa: N802
+        if self.path == "/health":
+            self._send_json(HTTPStatus.OK, {"status": "ok", "service": "triage", "model": "triage_safety_pipeline_v6"})
+            return
         if self.path != "/":
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
             return
@@ -54,15 +59,50 @@ class RequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
             return
         try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 20_000:
-                raise ValueError("Send one JSON patient object (maximum 20 KB).")
-            patient = json.loads(self.rfile.read(length))
+            patient = json.loads(self._read_json_body())
             if not isinstance(patient, dict):
                 raise ValueError("Request body must be a JSON object.")
             self._send_json(HTTPStatus.OK, predict_patient(patient, BUNDLE_PATH))
         except (json.JSONDecodeError, TypeError, ValueError) as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
+    def _read_json_body(self) -> bytes:
+        """Read a small JSON request with either HTTP body framing method.
+
+        Spring's JDK HTTP client can use ``Transfer-Encoding: chunked``.  The
+        original local wrapper accepted only Content-Length bodies, which made
+        valid Spring adapter calls terminate before inference.  This concerns
+        HTTP framing only; the frozen predictor and its payload are unchanged.
+        """
+        maximum = 20_000
+        length_header = self.headers.get("Content-Length")
+        if length_header is not None:
+            length = int(length_header)
+            if not 0 < length <= maximum:
+                raise ValueError("Send one JSON patient object (maximum 20 KB).")
+            return self.rfile.read(length)
+
+        if self.headers.get("Transfer-Encoding", "").lower() != "chunked":
+            raise ValueError("Send one JSON patient object (maximum 20 KB).")
+
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            line = self.rfile.readline().strip()
+            try:
+                chunk_size = int(line.split(b";", 1)[0], 16)
+            except ValueError as exc:
+                raise ValueError("Malformed chunked request body.") from exc
+            if chunk_size == 0:
+                self.rfile.readline()  # terminating empty line
+                break
+            total += chunk_size
+            if total > maximum:
+                raise ValueError("Send one JSON patient object (maximum 20 KB).")
+            chunks.append(self.rfile.read(chunk_size))
+            if self.rfile.read(2) != b"\r\n":
+                raise ValueError("Malformed chunked request body.")
+        return b"".join(chunks)
 
     def log_message(self, *_: Any) -> None:
         """Do not log requests, which could contain patient information."""

@@ -1,0 +1,1 @@
+package org.sih.healthcare.dto; import java.time.Instant; import java.util.UUID; public record DoctorReviewResponse(UUID encounterId,boolean reviewed,boolean referralRequired,UUID reviewerUserId,String notes,Instant reviewedAt){}

@@ -1,0 +1,1 @@
+package org.sih.healthcare.repository; import java.util.*; import org.sih.healthcare.entity.DoctorReview; import org.springframework.data.jpa.repository.JpaRepository; public interface DoctorReviewRepository extends JpaRepository<DoctorReview,UUID>{Optional<DoctorReview> findByEncounterId(UUID encounterId);}
